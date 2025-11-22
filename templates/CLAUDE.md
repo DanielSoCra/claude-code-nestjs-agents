@@ -1,4 +1,26 @@
-# Project Constitution for Claude Code
+# CLAUDE.md - Project Constitution for Claude Code
+
+## 🚨 CRITICAL RULES (NON-NEGOTIABLE)
+
+These rules are **mandatory** and must be followed without exception:
+
+1. **No Circular Dependencies**: Never import a module into itself or create circular references between services. Use `forwardRef()` only as a last resort.
+
+2. **Strict Typing**: `noImplicitAny` is TRUE. Do not use `any` type. Create DTOs (Data Transfer Objects) for all inputs.
+
+3. **One File, One Class**: Adhere strictly to the Single Responsibility Principle. Each file should contain exactly one class.
+
+4. **Test-Driven Development**: You must not write implementation code without first writing a failing test (Red-Green-Refactor).
+
+5. **Dependency Injection**: Never instantiate classes with `new`. Always use constructor injection.
+
+6. **No Test Modification**: Developer agents CANNOT modify test files (`*.spec.ts`, `test/*`). Only QA agents can write/modify tests.
+
+7. **Shared Task Notes**: Always read and update `SHARED_TASK_NOTES.md` to maintain context across iterations.
+
+8. **Validation Gates**: Every implementation phase must pass defined validation gates before proceeding.
+
+---
 
 ## Project Overview
 
@@ -98,6 +120,80 @@ src/
 - **E2E Tests (10%)**: Test complete user flows.
 
 ### Testing Guidelines
+
+#### NestJS Unit Testing with Dependency Injection Mocking
+
+**CRITICAL PATTERN:** When writing unit tests for NestJS services, **NEVER** import the real module. Always use `Test.createTestingModule` and mock all dependencies.
+
+**✅ CORRECT PATTERN (ALWAYS USE THIS):**
+
+```typescript
+import { Test, TestingModule } from '@nestjs/testing';
+import { getRepositoryToken } from '@nestjs/typeorm';
+import { UsersService } from './users.service';
+import { User } from './entities/user.entity';
+
+describe('UsersService', () => {
+  let service: UsersService;
+  let mockRepository: any;
+
+  beforeEach(async () => {
+    // Mock the repository
+    mockRepository = {
+      create: jest.fn(),
+      save: jest.fn(),
+      findOne: jest.fn(),
+      find: jest.fn(),
+      update: jest.fn(),
+      delete: jest.fn(),
+    };
+
+    const module: TestingModule = await Test.createTestingModule({
+      providers: [
+        UsersService,
+        {
+          provide: getRepositoryToken(User),
+          useValue: mockRepository,
+        },
+      ],
+    }).compile();
+
+    service = module.get<UsersService>(UsersService);
+  });
+
+  it('should create a user', async () => {
+    const createUserDto = { username: 'test', email: 'test@example.com' };
+    const expectedUser = { id: 1, ...createUserDto };
+    
+    mockRepository.create.mockReturnValue(expectedUser);
+    mockRepository.save.mockResolvedValue(expectedUser);
+
+    const result = await service.create(createUserDto);
+    
+    expect(mockRepository.create).toHaveBeenCalledWith(createUserDto);
+    expect(mockRepository.save).toHaveBeenCalledWith(expectedUser);
+    expect(result).toEqual(expectedUser);
+  });
+});
+```
+
+**❌ WRONG PATTERN (NEVER DO THIS):**
+
+```typescript
+// ❌ Imports real module with all dependencies
+import { UsersModule } from './users.module';
+
+// ❌ Uses real database connection
+const module = await Test.createTestingModule({
+  imports: [UsersModule],
+}).compile();
+```
+
+**Why:** Unit tests must be isolated and fast. Real modules bring in database connections, external APIs, and other dependencies that make tests slow and flaky.
+
+---
+
+### Testing Guidelines (continued)
 
 - Follow the **AAA pattern** (Arrange, Act, Assert).
 - Use **descriptive test names** (e.g., `should return user when found`).
