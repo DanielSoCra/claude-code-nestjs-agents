@@ -20,6 +20,76 @@ MCP servers solve these problems by providing tool interfaces that Claude Code c
 
 ## Essential MCP Servers for NestJS
 
+### 0. TypeScript Language Server (LSP) - **CRITICAL FOR INTELLIGENT CODE NAVIGATION**
+
+**Purpose:** Enable intelligent, structure-aware code navigation instead of "dumb" text search.
+
+**Why:** This is the difference between grep (finds text in comments, strings) and true code understanding (finds only actual symbols, understands relationships).
+
+**Installation:**
+
+```bash
+claude mcp add typescript -- npx -y @modelcontextprotocol/server-typescript
+```
+
+**Manual Configuration:**
+
+Edit `~/.claude/config.json`:
+
+```json
+{
+  "mcpServers": {
+    "typescript": {
+      "command": "npx",
+      "args": [
+        "-y",
+        "@modelcontextprotocol/server-typescript"
+      ]
+    }
+  }
+}
+```
+
+**Capabilities:**
+
+| LSP Function | Purpose | Example |
+|---|---|---|
+| `typescript_get_type_definition` | Get exact type of a symbol | Type of `user.id` |
+| `typescript_find_references` | Find all references to class/function | All uses of `AuthService` |
+| `typescript_find_implementations` | Find all implementations of interface | All classes implementing `IRepository` |
+| `typescript_get_hover_info` | Get documentation and type info | JSDoc + signature |
+| `typescript_get_diagnostics` | Get compiler errors and warnings | Type errors before running |
+| `typescript_rename_symbol` | Safely rename across codebase | Rename `calculateTotal` everywhere |
+
+**Use Cases:**
+
+**❌ Old Way (Regex/Grep):**
+```bash
+grep -r "AuthService"  # Finds in comments, strings, variable names
+```
+
+**✅ New Way (LSP):**
+```typescript
+typescript_find_references("AuthService")  // Only actual code references
+```
+
+**Performance:**
+- **Regex**: Milliseconds (but dumb)
+- **LSP**: 1-2 seconds for large projects (but smart)
+
+**Claude's Strategy:**
+- Simple string search → Use grep
+- Architectural understanding → Use LSP
+- Refactoring → Use LSP
+- Type checking → Use LSP
+
+**For Python Projects:**
+```bash
+claude mcp add python -- uvx mcp-server-python
+```
+
+---
+
 ### 1. Filesystem MCP (Built-in)
 
 **Purpose:** Read and write files in the project directory.

@@ -20,6 +20,29 @@ These rules are **mandatory** and must be followed without exception:
 
 8. **Validation Gates**: Every implementation phase must pass defined validation gates before proceeding.
 
+9. **LSP for Refactoring**: Always use TypeScript Language Server (LSP) via MCP for refactoring. Never use text search (grep/find) for renaming or moving code.
+
+10. **Mutation Testing**: All code must achieve 80%+ mutation score (not just code coverage). Use StrykerJS to verify test quality.
+
+---
+
+## Code Navigation and Refactoring
+
+### Use LSP (Language Server Protocol) for Intelligent Navigation
+
+**Always use LSP via MCP for:**
+- Finding all references to a class/function: `typescript_find_references("AuthService")`
+- Understanding types: `typescript_get_type_definition("user.id")`
+- Safe renaming: `typescript_rename_symbol("oldName", "newName")`
+- Finding implementations: `typescript_find_implementations("IRepository")`
+- Checking for errors: `typescript_get_diagnostics()`
+
+**Never use text search (grep) for refactoring:**
+- ❌ `grep -r "AuthService"` - Finds in comments, strings, variable names
+- ✅ `typescript_find_references("AuthService")` - Only actual code references
+
+**LSP is slower (1-2 seconds) but smart. Text search is fast but dumb.**
+
 ---
 
 ## Project Overview
@@ -190,6 +213,184 @@ const module = await Test.createTestingModule({
 ```
 
 **Why:** Unit tests must be isolated and fast. Real modules bring in database connections, external APIs, and other dependencies that make tests slow and flaky.
+
+---
+
+## Advanced Backend Patterns
+
+### Optimistic Locking for High-Concurrency Scenarios
+
+**When to use:** High-contention entities (e.g., inventory, account balances)
+
+**Pattern:**
+
+```typescript
+@Entity()
+export class InventoryItem {
+  @PrimaryGeneratedColumn()
+  id: number;
+
+  @Column()
+  quantity: number;
+
+  @VersionColumn() // Critical: TypeORM auto-increments on every update
+  version: number;
+}
+```
+
+**Error Handling:**
+
+```typescript
+async updateInventory(id: number, quantity: number, maxRetries = 3) {
+  for (let attempt = 0; attempt < maxRetries; attempt++) {
+    try {
+      const item = await this.repository.findOne({ where: { id } });
+      item.quantity = quantity;
+      return await this.repository.save(item);
+    } catch (error) {
+      if (error instanceof OptimisticLockVersionMismatchError) {
+        // Transient concurrency conflict - retry
+        if (attempt === maxRetries - 1) throw error;
+        continue;
+      }
+      // Persistent error - don't retry
+      throw error;
+    }
+  }
+}
+```
+
+**Decision Logic:**
+- High read/write ratio → Optimistic locking
+- Strict consistency required → Pessimistic locking
+
+### Distributed Locking with Redlock (Redis)
+
+**When to use:** Preventing double-processing across microservices (e.g., payments)
+
+**Pattern:**
+
+```typescript
+// Custom decorator for distributed locking
+export function Redlock(resourceKey: string) {
+  return function (target: any, propertyKey: string, descriptor: PropertyDescriptor) {
+    const originalMethod = descriptor.value;
+    
+    descriptor.value = async function (...args: any[]) {
+      const lock = await redlockClient.acquire([resourceKey], 5000); // 5s TTL
+      try {
+        return await originalMethod.apply(this, args);
+      } finally {
+        await lock.release(); // Always release in finally block
+      }
+    };
+  };
+}
+
+// Usage
+@Redlock('payment:process')
+async processPayment(orderId: string) {
+  // Critical section - only one instance can execute at a time
+}
+```
+
+**Safety Features:**
+- Aggressive TTL (5-10 seconds) to prevent deadlocks
+- Fencing tokens for stale process detection
+- Idempotency keys (Redis/Postgres) for retry safety
+
+### Transaction Isolation Levels
+
+**Repeatable Read:** Prevent phantom reads in multi-query transactions
+
+```typescript
+await this.dataSource.transaction('REPEATABLE READ', async (manager) => {
+  const user = await manager.findOne(User, { where: { id } });
+  const orders = await manager.find(Order, { where: { userId: id } });
+  // Data is consistent - no phantom reads
+});
+```
+
+**Pessimistic Locking:** For financial ledger updates
+
+```typescript
+await manager.findOne(Account, id, { 
+  lock: { mode: 'pessimistic_write' } 
+});
+// Row is locked at database level - serialized access
+```
+
+### Mutation Testing for Test Quality
+
+**Problem:** Code coverage metrics are misleading. AI can generate tests that execute code but assert nothing meaningful.
+
+**Solution:** Mutation Testing with StrykerJS
+
+**Installation:**
+
+```bash
+npm install --save-dev @stryker-mutator/core @stryker-mutator/jest-runner
+```
+
+**Configuration (`stryker.conf.json`):**
+
+```json
+{
+  "testRunner": "jest",
+  "coverageAnalysis": "perTest",
+  "mutate": ["src/**/*.ts", "!src/**/*.spec.ts"],
+  "thresholds": { "high": 80, "low": 60, "break": 50 }
+}
+```
+
+**Workflow:**
+
+1. **Baseline:** Ensure tests are green
+2. **Mutation:** Run `npx stryker run`
+3. **Analysis:** Parse `mutation-report.json`
+4. **Test Generation:** For each surviving mutant, write test that kills it
+5. **Verification:** Confirm new test fails on mutant, passes on original
+
+**Metric:** Mutation Score (% of mutants killed) - Target: 80%+
+
+### Observability-Driven Development (ODD)
+
+**Structured Logging with Pino:**
+
+```typescript
+import { Logger } from '@nestjs/common';
+
+export class PaymentService {
+  private readonly logger = new Logger(PaymentService.name);
+
+  async processPayment(orderId: string, userId: string) {
+    this.logger.log({
+      transactionId: generateId(),
+      userId,
+      orderId,
+      action: 'payment:start',
+    });
+    
+    try {
+      // Business logic
+      this.logger.log({ orderId, action: 'payment:success' });
+    } catch (error) {
+      this.logger.error({
+        orderId,
+        action: 'payment:failure',
+        error: error.message,
+        stack: error.stack,
+      });
+      throw error;
+    }
+  }
+}
+```
+
+**Benefits:**
+- Machine-readable JSON logs
+- Easy correlation across microservices
+- Agent can parse and analyze failures
 
 ---
 
