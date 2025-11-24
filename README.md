@@ -73,17 +73,40 @@ chmod +x scripts/auto-dev.sh
 claude mcp add typescript -- npx -y @modelcontextprotocol/server-typescript
 ```
 
-### 3. Autonomous Development
+### 3. Interactive Autonomous Development
 
-**Start an autonomous development session:**
+**This framework is designed for interactive development, not black-box automation.**
+
+**Start an interactive session:**
 
 ```bash
-./scripts/auto-dev.sh "Build a user authentication module with JWT support"
+# In your NestJS project directory
+claude
 ```
 
-This will kick off the recursive fix loop, where Claude will plan, implement, test, and fix until the task is complete.
+**Then, use slash commands to orchestrate the agents:**
 
-### 4. Intelligent Refactoring
+```
+/architect
+
+Build a user authentication module with JWT support.
+```
+
+This will kick off the autonomous development process **inside the Claude Code UI**, where you can see everything happening in real-time and maintain full control.
+
+**See the [Interactive Workflow Guide](docs/INTERACTIVE_WORKFLOW.md) for a complete walkthrough.**
+
+### 4. Headless Mode (for CI/CD)
+
+For fully automated scenarios like CI/CD, you can use the `auto-dev.sh` script:
+
+```bash
+./scripts/auto-dev.sh "Fix the bug in the auth module"
+```
+
+**This mode is not recommended for interactive development as you lose visibility and control.**
+
+### 5. Intelligent Refactoring
 
 ```bash
 # Switch to LSP Refactor persona
@@ -165,6 +188,8 @@ Code coverage is not enough. We use **Mutation Testing** with StrykerJS to ensur
 - **[MCP Setup Guide](docs/MCP_SETUP.md)**: How to configure MCP servers (with LSP).
 - **[Parallel Development Guide](docs/PARALLEL_DEVELOPMENT.md)**: How to use Git worktrees for 10x productivity.
 - **[Planning Mode Guide](docs/PLANNING_MODE.md)**: How to use planning mode for deep reasoning.
+- **[Interactive Workflow Guide](docs/INTERACTIVE_WORKFLOW.md)**: How to use agents interactively.
+- **[Examples](docs/EXAMPLES.md)**: Step-by-step interactive development examples.
 - **[Agent Reference](docs/AGENT_REFERENCE.md)**: Detailed reference for all agents.
 - **[Getting Started](docs/GETTING_STARTED.md)**: Comprehensive setup guide.
 
