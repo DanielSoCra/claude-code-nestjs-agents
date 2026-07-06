@@ -27,7 +27,7 @@ This release introduces **intelligent code navigation** via Language Server Prot
   - `typescript_get_hover_info`: Get documentation and type info
   - `typescript_get_diagnostics`: Get compiler errors and warnings
 
-**Impact**: 50% reduction in refactoring errors
+**Impact**: Refactors against the AST rather than text matches
 
 #### LSP Refactor Agent
 
@@ -102,7 +102,7 @@ This release introduces **intelligent code navigation** via Language Server Prot
   5. Agent retries with the new knowledge
 - **Use Case**: Learning from mistakes, capturing tribal knowledge
 
-**Impact**: 70% reduction in repeated mistakes
+**Impact**: Past mistakes are recorded and fed back into later steps
 
 ### Changed
 
@@ -181,8 +181,8 @@ This release is based on:
 ### Impact
 
 #### Productivity
-- **LSP Integration**: 50% reduction in refactoring errors
-- **Reflexion Pattern**: 70% reduction in repeated mistakes
+- **LSP Integration**: AST-based navigation instead of text search
+- **Reflexion Pattern**: Records past mistakes and feeds them back into later steps
 - **Mutation Testing**: 95%+ confidence in test quality
 
 #### Code Quality

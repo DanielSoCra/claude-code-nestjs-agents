@@ -14,9 +14,9 @@ This release is a major enhancement that introduces **intelligent code navigatio
 
 | Feature | Description | Impact |
 |---|---|---|
-| **LSP Integration** | Intelligent, structure-aware code navigation | ✅ 50% reduction in refactoring errors |
+| **LSP Integration** | Intelligent, structure-aware code navigation | ✅ AST-based navigation instead of text search |
 | **Advanced Backend Patterns** | Optimistic locking, distributed locking, mutation testing | ✅ Enterprise-grade concurrency and quality |
-| **Reflexion Pattern** | Self-healing code with verbal reinforcement learning | ✅ 70% reduction in repeated mistakes |
+| **Reflexion Pattern** | Self-healing code with verbal reinforcement learning | ✅ Feeds past mistakes back into later steps |
 | **LSP Refactor Agent** | New slash command for safe refactoring | ✅ Precise, AST-based refactoring |
 | **Enhanced CLAUDE.md** | LSP, mutation testing, and concurrency rules | ✅ Enforces SOTA best practices |
 
